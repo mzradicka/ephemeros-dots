@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSpinBox,
     QTabWidget,
@@ -337,7 +338,7 @@ class SettingsWindow(QMainWindow):
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_look_tab(), "Look")
-        self.tabs.addTab(self._build_commands_tab(), "Commands & Keybinds")
+        self.tabs.addTab(self._build_commands_tab(), "Commands && Keybinds")
         self.setCentralWidget(self.tabs)
 
         self.statusBar().showMessage("Ready — press Apply & Live Reload to deploy changes")
@@ -347,9 +348,13 @@ class SettingsWindow(QMainWindow):
     # --- Look tab -------------------------------------------------------
 
     def _build_look_tab(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
         page = QWidget()
         root = QVBoxLayout(page)
-        root.setSpacing(10)
+        root.setContentsMargins(10, 10, 10, 10)
+        root.setSpacing(12)
 
         pal_box = QGroupBox("Palette")
         grid = QGridLayout(pal_box)
@@ -362,12 +367,15 @@ class SettingsWindow(QMainWindow):
             grid.addWidget(card, i // 2, i % 2)
         root.addWidget(pal_box)
 
-        style_box = QGroupBox("Surfaces & Feel")
+        style_box = QGroupBox("Surfaces && Feel")
         form = QFormLayout(style_box)
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setVerticalSpacing(10)
 
         accent_row = QHBoxLayout()
+        accent_row.setContentsMargins(0, 0, 0, 0)
         self.accent_edit = QLineEdit()
+        self.accent_edit.setMinimumHeight(28)
         self.accent_edit.setPlaceholderText("#rrggbb (empty = palette default)")
         accent_row.addWidget(self.accent_edit, stretch=1)
         pick_btn = QPushButton("Pick…")
@@ -388,6 +396,7 @@ class SettingsWindow(QMainWindow):
             lambda value: self.opacity_label.setText(f"{value / 100:.2f}")
         )
         op_row = QHBoxLayout()
+        op_row.setContentsMargins(0, 0, 0, 0)
         op_row.addWidget(self.opacity_slider, stretch=1)
         op_row.addWidget(self.opacity_label)
         op_wrap = QWidget()
@@ -395,13 +404,17 @@ class SettingsWindow(QMainWindow):
         form.addRow("Opacity", op_wrap)
 
         self.radius_spin = QSpinBox()
+        self.radius_spin.setMinimumHeight(28)
         self.radius_spin.setRange(0, 24)
         form.addRow("Corner radius", self.radius_spin)
 
         gaps_row = QHBoxLayout()
+        gaps_row.setContentsMargins(0, 0, 0, 0)
         self.gaps_in_spin = QSpinBox()
+        self.gaps_in_spin.setMinimumHeight(28)
         self.gaps_in_spin.setRange(0, 24)
         self.gaps_out_spin = QSpinBox()
+        self.gaps_out_spin.setMinimumHeight(28)
         self.gaps_out_spin.setRange(0, 32)
         gaps_row.addWidget(self.gaps_in_spin)
         gaps_row.addWidget(QLabel("inner / outer"))
@@ -411,6 +424,7 @@ class SettingsWindow(QMainWindow):
         form.addRow("Gaps", gaps_wrap)
 
         self.border_spin = QSpinBox()
+        self.border_spin.setMinimumHeight(28)
         self.border_spin.setRange(1, 4)
         form.addRow("Border size", self.border_spin)
 
@@ -418,15 +432,20 @@ class SettingsWindow(QMainWindow):
         form.addRow("", self.blur_check)
         root.addWidget(style_box)
 
-        typo_box = QGroupBox("Typography & Wallpaper")
+        typo_box = QGroupBox("Typography && Wallpaper")
         typo_form = QFormLayout(typo_box)
+        typo_form.setVerticalSpacing(10)
         self.font_edit = QLineEdit()
+        self.font_edit.setMinimumHeight(28)
         self.ui_font_edit = QLineEdit()
+        self.ui_font_edit.setMinimumHeight(28)
         typo_form.addRow("Mono font", self.font_edit)
         typo_form.addRow("UI font", self.ui_font_edit)
 
         wall_row = QHBoxLayout()
+        wall_row.setContentsMargins(0, 0, 0, 0)
         self.wallpaper_edit = QLineEdit()
+        self.wallpaper_edit.setMinimumHeight(28)
         self.wallpaper_edit.setPlaceholderText("custom image path (empty = rendered wallpaper)")
         wall_row.addWidget(self.wallpaper_edit, stretch=1)
         browse_btn = QPushButton("Browse…")
@@ -439,13 +458,14 @@ class SettingsWindow(QMainWindow):
 
         apply_row = QHBoxLayout()
         apply_row.addStretch(1)
-        look_apply = QPushButton("Apply & Live Reload")
+        look_apply = QPushButton("Apply && Live Reload")
         look_apply.setObjectName("applyButton")
         look_apply.clicked.connect(self._on_apply_clicked)
         apply_row.addWidget(look_apply)
         root.addLayout(apply_row)
         root.addStretch(1)
-        return page
+        scroll.setWidget(page)
+        return scroll
 
     # --- Commands & Keybinds tab ----------------------------------------
 
