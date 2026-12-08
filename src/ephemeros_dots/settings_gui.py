@@ -500,7 +500,7 @@ class SettingsWindow(QMainWindow):
         reset_btn.clicked.connect(self._reset_defaults)
         btn_row.addWidget(reset_btn)
         btn_row.addStretch(1)
-        apply_btn = QPushButton("Apply & Live Reload")
+        apply_btn = QPushButton("Apply && Live Reload")
         apply_btn.setObjectName("applyButton")
         apply_btn.clicked.connect(self._on_apply_clicked)
         btn_row.addWidget(apply_btn)

@@ -76,7 +76,7 @@ class SettingsGuiTests(unittest.TestCase):
     def test_window_structure(self):
         self.assertEqual(self.window.tabs.count(), 2)
         self.assertEqual(self.window.tabs.tabText(0), "Look")
-        self.assertEqual(self.window.tabs.tabText(1), "Commands & Keybinds")
+        self.assertEqual(self.window.tabs.tabText(1), "Commands && Keybinds")
         self.assertEqual(
             sorted(self.window.cards), sorted(PALETTES)
         )
