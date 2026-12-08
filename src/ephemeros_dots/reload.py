@@ -138,13 +138,14 @@ def reload_all(
     else:
         statuses["swaync"] = "skipped"
 
-    # --- swww: refresh the wallpaper if the daemon is up ---
+    # --- awww/swww: refresh the wallpaper if the daemon is up ---
     wp = wallpaper_target(config, home)
-    res = _run(["swww", "query"], run_env)
+    wb = "awww" if shutil.which("awww") else ("swww" if shutil.which("swww") else "")
+    res = _run([wb, "query"], run_env) if wb else None
     if res is not None and res.returncode == 0:
         img = _run(
             [
-                "swww",
+                wb,
                 "img",
                 wp,
                 "--resize=crop",

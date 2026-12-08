@@ -110,12 +110,21 @@ def _wallpaper_shell(config: dict) -> str:
     return '"$HOME/.config/ephemeros-dots/wallpaper.png"'
 
 
+def _wallpaper_daemon_cmd() -> str:
+    return (
+        "if command -v awww-daemon >/dev/null 2>&1; then exec awww-daemon; "
+        "elif command -v swww-daemon >/dev/null 2>&1; then exec swww-daemon; fi"
+    )
+
+
 def _wallpaper_loop(config: dict) -> str:
     wp = _wallpaper_shell(config)
     return (
         f"if [ -f {wp} ]; then "
-        "for _ in 1 2 3 4 5; do swww query >/dev/null 2>&1 && break; sleep 0.3; done; "
-        f"swww img {wp} --transition-type none; fi"
+        "wb=awww; command -v awww >/dev/null 2>&1 || wb=swww; "
+        "command -v \"$wb\" >/dev/null 2>&1 || exit 0; "
+        "for _ in 1 2 3 4 5; do \"$wb\" query >/dev/null 2>&1 && break; sleep 0.3; done; "
+        f"\"$wb\" img {wp} --transition-type none; fi"
     )
 
 
@@ -216,7 +225,7 @@ def render_hypr_lua(config: dict, pal: Palette) -> str:
     a('hl.on("hyprland.start", function ()')
     a('    hl.exec_cmd("waybar")')
     a('    hl.exec_cmd("swaync")')
-    a('    hl.exec_cmd("swww-daemon")')
+    a(f"    hl.exec_cmd({_lua_quote(_wallpaper_daemon_cmd())})")
     a(f"    hl.exec_cmd({_lua_quote(_wallpaper_loop(config))})")
     a('    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")')
     a('    hl.exec_cmd("systemctl --user start hyprpolkitagent")')
@@ -330,7 +339,7 @@ def render_hypr_conf(config: dict, pal: Palette) -> str:
     a("")
     a("exec-once = waybar")
     a("exec-once = swaync")
-    a("exec-once = swww-daemon")
+    a(f"exec-once = {_wallpaper_daemon_cmd()}")
     a(f"exec-once = {_wallpaper_loop(config)}")
     a("exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     a("exec-once = systemctl --user start hyprpolkitagent")
@@ -422,7 +431,7 @@ def render_niri_kdl(config: dict, pal: Palette) -> str:
     b("")
     b('spawn-at-startup "waybar"')
     b('spawn-at-startup "swaync"')
-    b('spawn-at-startup "swww-daemon"')
+    b(f'spawn-at-startup "bash" "-c" {_kdl_quote(_wallpaper_daemon_cmd())}')
     b(f'spawn-at-startup "bash" "-c" {_kdl_quote(_wallpaper_loop(config))}')
     b("")
     b("input {")
