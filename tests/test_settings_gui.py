@@ -57,6 +57,16 @@ class SettingsGuiTests(unittest.TestCase):
 
     def tearDown(self):
         self.window.close()
+        # Deterministically destroy the parentless top-level. deleteLater()
+        # is loop-guarded (no event loop in tests), so stale windows would
+        # pile up and make every app-wide setStyleSheet slower (quadratic).
+        try:
+            import shiboken6
+
+            shiboken6.delete(self.window)
+        except ImportError:  # pragma: no cover
+            self.window.deleteLater()
+            QApplication.processEvents()
         self._renderers.WALLPAPER_SIZE = self._orig_wp_size
         shutil.rmtree(self.base, ignore_errors=True)
 
