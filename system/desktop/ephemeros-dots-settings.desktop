@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ephemeros Dots Settings
+GenericName=Dotfiles Settings
+Comment=Live palette, command and keybind manager for the Ephemeros dual-compositor rice (Hyprland + Niri)
+Exec=ephemeros-dots-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=settings;hyprland;niri;waybar;swaync;fuzzel;kitty;palette;theme;wallpaper;
+StartupWMClass=ephemeros-dots-settings
