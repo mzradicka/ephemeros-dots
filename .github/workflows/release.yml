@@ -1,0 +1,71 @@
+name: Release
+
+# git tag dots-1.0.0 && git push origin dots-1.0.0
+on:
+  push:
+    tags: ["dots-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            sliver
+            packaging
+            .github
+      - name: Check the version
+        run: test "dots-$(cat sliver/VERSION)" = "$GITHUB_REF_NAME"
+      - name: Build the package
+        run: |
+          useradd -m builder && chown -R builder .
+          cd packaging && runuser -u builder -- makepkg --nodeps --noconfirm
+      - name: Pack the plain files
+        run: |
+          v=$(cat sliver/VERSION); mkdir out; mv packaging/*.pkg.tar.zst out/
+          tar czf "out/ephemeros-dots-$v.tar.gz" --owner=0 --group=0 --transform "s#^#ephemeros-dots-$v/#" sliver packaging/PKGBUILD packaging/ephemeros-dots LICENSE README.md CHANGELOG.md
+          cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: sliver
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: out
+      - uses: oras-project/setup-oras@v1
+      - name: Publish the package
+        run: |
+          v=$(cat sliver/VERSION); image="ghcr.io/$GITHUB_REPOSITORY"
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          cd out && oras push "$image:$v,latest" \
+            --artifact-type application/vnd.archlinux.package \
+            --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.description=Arch package of Ephemeros dots" \
+            --annotation "org.opencontainers.image.licenses=MIT" \
+            --annotation "org.opencontainers.image.version=$v" \
+            *.pkg.tar.zst SHA256SUMS
+      - name: Publish the release
+        run: |
+          v=$(cat sliver/VERSION)
+          awk -v v="## $v" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ephemeros dots $v" --notes-file notes.md

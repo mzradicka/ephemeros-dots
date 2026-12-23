@@ -1,0 +1,85 @@
+# Ephemeros dots: Sliver
+
+A lighter [Lucid](https://github.com/Sn3akyy1/lucid) with an inked night city look: rough
+metal, torn paint, cables, blood red and acid yellow. Same bar, launcher, settings, power
+menu and file manager; panels are only built while you use them.
+
+![The desktop](screenshots/desktop.jpg)
+![The launcher](screenshots/launcher.jpg)
+![Bar and dock](screenshots/bar-and-dock.png)
+![Widgets](screenshots/widgets.jpg)
+
+## Install
+
+Sliver is built from an installed Lucid **1.21.2**, the version in this repository, and sits
+next to it: Lucid's own files are only read.
+
+```sh
+git clone --depth 1 https://github.com/mzradicka/ephemeros-dots.git
+cd ephemeros-dots
+./lucid/install.sh                # Lucid itself, if you do not have it yet
+./install.sh                      # Sliver, into ~/.config/sliver
+~/.config/sliver/bin/sliver on    # switch to it
+```
+
+`sliver off` brings back the desktop you had, with its theme and wallpaper. With another
+version of Lucid the build may stop with a message; nothing is changed then.
+
+Pictures in `~/Pictures/wallpapers/cyberpunk` are offered as wallpapers for the theme. None
+come with it, so the one in the screenshots is not included.
+
+## Keys
+
+All of Lucid's keys work, and `Super + /` lists them. New here:
+
+| Keys | |
+|---|---|
+| `Super + A` | top bar: always there, or hiding by itself |
+| `Super + Shift + A` | the same for the dock (also in its right-click menu) |
+
+While hiding, both still show on an empty workspace.
+
+## What differs from Lucid
+
+- The bar's panels and the workspace overview are built when opened and dropped 12 seconds
+  after closing. Widgets, desktop icons and the always-on display load only if you switch
+  them on. On the laptop it was made on, the shell uses about 275 MB instead of 380 to 410.
+- Windows meet edge to edge. One alone on its workspace has no border and fills everything.
+- The Night City artwork comes with the Cyberpunk theme; any other theme looks like plain
+  Lucid. Settings > General > "Night City artwork" turns it off. `draw.py` draws the plates.
+- Apps the icon set does not know get their own icon inked onto the same metal tile.
+- 85% interface size, a detached dock, a launcher that grows out of the bottom edge. All of
+  it can be changed in Settings.
+- `Super + 1..0` always leaves a special workspace (Spotify, the scratchpad).
+- Open and save dialogs are GTK's, so Lumen loads only when you open it.
+- Lucid's updater is left out, as it would write over Sliver. To update, run
+  `install.sh` again; your settings are kept.
+
+Your own Hyprland lines go in `~/.config/sliver/hypr/user.lua`.
+
+## Login screen
+
+`install.sh` prepares a matching SDDM theme from your current wallpaper. Putting it in place
+needs sudo:
+
+```sh
+sudo bash ~/.config/sliver/sddm/install.sh             # use it
+sudo bash ~/.config/sliver/sddm/install.sh --remove    # back to the old one
+```
+
+Try it first without logging out:
+`sddm-greeter-qt6 --test-mode --theme ~/.config/sliver/sddm`
+
+## Remove it
+
+```sh
+~/.config/sliver/bin/sliver off
+rm -r ~/.config/sliver ~/.local/state/sliver
+```
+
+## Credits
+
+Everything underneath is [Lucid](https://github.com/Sn3akyy1/lucid) by Sn3akyy1, MIT
+licensed; Sliver is under the same licence. Some ideas come from
+[Caelestia](https://github.com/caelestia-dots/shell). Not affiliated with either project,
+nor with CD Projekt Red.

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# sliver: switches the desktop to Sliver and back, and runs its shell.
+set -uo pipefail
+
+DIR="$HOME/.config/sliver"
+STATE="$HOME/.local/state/sliver"
+CACHE="$HOME/.cache"
+HYPR="$HOME/.config/hypr/hyprland.lua"
+KEPT="$HYPR.before-sliver"
+MARK="-- managed by sliver"
+unset QS_CONFIG_PATH   # a terminal opened from the shell carries it
+OLD="$HOME/.config/quickshell"   # Lucid's own shell, which "off" goes back to
+mkdir -p "$STATE"
+
+running() { qs -p "$DIR/shell" ipc show >/dev/null 2>&1; }
+start() { running && return 0; setsid "$DIR/lucid/launch-shell.sh" </dev/null >/dev/null 2>&1 & }
+unlocked() { # the shell holds the lock screen, and would leave a locked session with none
+    [[ $(qs -p "$DIR/shell" ipc call lock isLocked 2>/dev/null) != true ]] && return 0
+    echo "The screen is locked; unlock it first." >&2; exit 1
+}
+stop() {
+    unlocked
+    qs kill -p "$DIR/shell" >/dev/null 2>&1
+    for _ in {1..30}; do running || return 0; sleep 0.1; done
+}
+active() { grep -qF -- "$MARK" "$HYPR" 2>/dev/null; }
+
+lucid_stop() {
+    [[ -f $OLD/shell.qml ]] || return 0
+    qs kill -p "$OLD" >/dev/null 2>&1
+    qs kill -p "$OLD/lumen.qml" >/dev/null 2>&1
+    pkill -f "$OLD/lucidlumen/lumend.py" 2>/dev/null
+    sleep 0.5
+}
+
+files() { # which copy of Lumen and the other small apps opens from the desktop
+    local f
+    for f in "$HOME"/.local/share/applications/{lucid.lumen,lucid.clock,lucid.lens,lucid.print,org.quickshell}.desktop; do
+        [[ -f $f ]] || continue
+        if [[ $1 == on ]]; then sed -i 's#/\.config/quickshell/#/.config/sliver/shell/#g' "$f"
+        else sed -i 's#/\.config/sliver/shell/#/.config/quickshell/#g' "$f"; fi
+    done
+}
+
+portals() { # open and save dialogs: GTK's, so the file manager is not kept loaded for them
+    local f changed=0
+    for f in "$HOME"/.config/xdg-desktop-portal/*portals.conf; do
+        [[ -f $f ]] || continue
+        if [[ $1 == on ]] && grep -q 'FileChooser=lucid;' "$f"; then
+            sed -i.before-sliver 's/FileChooser=lucid;/FileChooser=/' "$f"; changed=1
+        elif [[ $1 == off && -f $f.before-sliver ]]; then mv "$f.before-sliver" "$f"; changed=1; fi
+    done
+    (( changed )) && systemctl --user try-restart xdg-desktop-portal.service
+    return 0
+}
+
+keep() { # keep <before|sliver>: remember the theme, mode and wallpaper
+    mkdir -p "$STATE/$1"
+    cp -f "$CACHE"/current_{theme,mode,wallpaper} "$STATE/$1/" 2>/dev/null
+}
+dress() { # dress <before|sliver> <lucid scripts> <wallpaper script>: put them back on
+    local from="$STATE/$1" theme mode wall
+    theme=$(cat "$from/current_theme" 2>/dev/null) || return 0
+    mode=$(cat "$from/current_mode" 2>/dev/null || echo dark)
+    wall=$(cat "$from/current_wallpaper" 2>/dev/null)
+    printf '%s\n' "$theme" > "$CACHE/current_theme"
+    printf '%s\n' "$mode" > "$CACHE/current_mode"
+    [[ -f $wall ]] && "$3" "$wall" "$mode" >/dev/null 2>&1
+    [[ -f $2/themes/$theme/quickshell.json ]] && "$2/apply-theme.sh" "$theme" "$mode" >/dev/null 2>&1
+    return 0
+}
+
+on() {
+    [[ -f $DIR/hypr/init.lua && -f $DIR/shell/shell.qml ]] || { echo "Sliver is not installed: run install.sh first" >&2; return 1; }
+    unlocked
+    if ! active; then
+        [[ -f $HYPR ]] && cp -p "$HYPR" "$KEPT"
+        printf '%s\n-- your previous config is in %s; "sliver off" puts it back\ndofile(os.getenv("HOME") .. "/.config/sliver/hypr/init.lua")\n' "$MARK" "${KEPT##*/}" > "$HYPR.new"
+        mv "$HYPR.new" "$HYPR"
+        keep before
+    fi
+    [[ -d $STATE/before ]] || keep before
+    if [[ ! -f $STATE/sliver/current_theme ]]; then
+        mkdir -p "$STATE/sliver"
+        echo cyberpunk > "$STATE/sliver/current_theme"
+        echo dark > "$STATE/sliver/current_mode"
+        local w; w=$(ls "$HOME"/Pictures/wallpapers/cyberpunk/* 2>/dev/null | head -1)
+        [[ -f $w ]] && printf '%s' "$w" > "$STATE/sliver/current_wallpaper" || cp "$CACHE/current_wallpaper" "$STATE/sliver/" 2>/dev/null
+    fi
+    portals on; files on
+    lucid_stop; stop
+    hyprctl reload >/dev/null
+    pgrep -x awww-daemon >/dev/null || { setsid awww-daemon >/dev/null 2>&1 & sleep 0.5; }
+    start
+    dress sliver "$DIR/lucid" "$DIR/hypr/scripts/wallpaper/set-wallpaper.sh"
+    echo "Sliver is on. To go back: $DIR/bin/sliver off"
+}
+off() {
+    [[ -f $KEPT ]] || { echo "nothing to go back to: $KEPT is missing" >&2; return 1; }
+    stop
+    keep sliver
+    qs kill -p "$DIR/shell/lumen.qml" >/dev/null 2>&1
+    mv "$KEPT" "$HYPR"
+    portals off; files off
+    hyprctl reload >/dev/null
+    dress before "$HOME/.config/lucid" "$HOME/.config/hypr/scripts/wallpaper/set-wallpaper.sh"
+    if [[ -x $HOME/.config/lucid/launch-shell.sh ]]; then setsid "$HOME/.config/lucid/launch-shell.sh" </dev/null >/dev/null 2>&1 &
+    elif [[ -f $OLD/shell.qml ]]; then setsid quickshell </dev/null >/dev/null 2>&1 & fi
+    echo "Your previous setup is back."
+}
+
+case "${1:-help}" in
+start | stop | on | off) "$1" ;;
+restart) stop; start ;;
+reload) hyprctl reload; stop; start ;;
+settings) qs -p "$DIR/shell" ipc call settings "${2:-open}" ;;
+lock) qs -p "$DIR/shell" ipc call lock lock ;;
+ipc) shift; qs -p "$DIR/shell" ipc call "$@" ;;
+memory) for p in $(pgrep -f "$DIR/shell"); do awk -v c="$(tr '\0' ' ' < "/proc/$p/cmdline")" '/^Pss:/{printf "%d MB  %s\n", $2/1024, c}' "/proc/$p/smaps_rollup" 2>/dev/null; done ;;
+*) cat <<EOF
+sliver on | off               switch to Sliver, or back to what you had
+sliver start | stop | restart the shell only
+sliver reload                 Hyprland and the shell
+sliver settings [page]        the settings window
+sliver lock                   lock the screen
+sliver ipc <target> <what>    any of the shell's commands, as "qs ipc call" takes them
+sliver memory                 what the shell is using now
+EOF
+;;
+esac
