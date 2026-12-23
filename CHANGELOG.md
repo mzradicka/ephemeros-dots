@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Neon 2077: cards and buttons no longer poke out through the cut corners of a panel
+- No stray dots over the lower edge of open bar panels, in either look
+- Neon: the yellow tiles keep their corners
+
 ## 1.1.0
 
 - A second look, Neon 2077: cut black glass, signal yellow, cyan and red, scan lines and a

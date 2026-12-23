@@ -295,7 +295,7 @@ t = sub(t, "    Rectangle {\n        id: shell\n", """    Rectangle {
         id: shell
 """)
 t = sub(t, "        radius: pill.cornerRadius\n        // opened in place", "        radius: pill.cornerRadius\n        border.width: Prefs.barFull ? 0 : (pill.anyOpen ? Theme.inkW : Theme.inkS)\n        border.color: Theme.ink\n        // opened in place")
-t = sub(t, "        // the panel below the strip. it starts", "        InkDots {\n            visible: Theme.inked && pill.anyOpen\n        }\n\n        // the panel below the strip. it starts")
+t = sub(t, "        // the panel below the strip. it starts", "        InkDots {\n            visible: Theme.inked && !Theme.grit && pill.anyOpen\n        }\n\n        // the panel below the strip. it starts")
 # its own surface clips already; this one would cut the plate off
 t = sub(t, "    clip: !pill.popupMode && pill.anyOpen", "    clip: !Theme.inked && !pill.popupMode && pill.anyOpen")
 write("lucidbar/BarPill.qml", t)

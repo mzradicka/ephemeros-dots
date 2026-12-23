@@ -43,20 +43,21 @@ def ticks(d, x, y, n, colour, step=4, size=2):
     for i in range(n): d.rectangle([(x + i * step) * S, y * S, (x + i * step + size) * S, (y + size) * S], fill=colour)
 
 def panel():
-    w = h = 640; m = 11; p = cut(m, m, w - m, h - m, tr=34, bl=34); im = filled(canvas(w, h), p, GLASS, 247)
+    # square cards stand 11 px inside the frame: a cut deeper than q would let them poke out
+    w = h = 640; m = 7; q = 14; e = q + 30; p = cut(m, m, w - m, h - m, tr=q, bl=q); im = filled(canvas(w, h), p, GLASS, 247)
     # light falling in from two corners
     yy, xx = np.mgrid[0:h, 0:w]; a = np.zeros((h, w, 4), "float"); near = lambda cx, cy, r: np.clip(1 - np.hypot(xx - cx, yy - cy) / r, 0, 1) ** 2
     for c, k in ((RED, near(w - m, m, 118)), (CYAN, near(m, h - m, 118))): a[..., :3] += np.array(c) * k[..., None]; a[..., 3] += k * 70
     a[..., :3] /= np.maximum(near(w - m, m, 118) + near(m, h - m, 118), 1e-6)[..., None]
     wash = Image.fromarray(a.clip(0, 255).astype("uint8")).resize(im.size, Image.BILINEAR); mask = Image.new("L", im.size, 0); ImageDraw.Draw(mask).polygon(at(p), fill=255)
     wash.putalpha(Image.fromarray(np.minimum(np.asarray(wash.getchannel("A")), np.asarray(mask)))); im = over(im, wash); im = scan(im, p, 4, 30)
-    im = lined(im, p, RED, 1.6, 255, glow=5, power=.55)
+    im = lined(im, p, RED, 1.6, 255, glow=3, power=.55)
     # the cut corners are lit, the square ones bracketed
-    im = lined(im, [(w - m - 74, m), (w - m - 34, m), (w - m, m + 34), (w - m, m + 74)], YEL, 3, 255, 4, .5, False)
-    im = lined(im, [(m, h - m - 74), (m, h - m - 34), (m + 34, h - m), (m + 74, h - m)], CYAN, 3, 255, 4, .5, False)
+    im = lined(im, [(w - m - e, m), (w - m - q, m), (w - m, m + q), (w - m, m + e)], YEL, 3, 255, 2.5, .5, False)
+    im = lined(im, [(m, h - m - e), (m, h - m - q), (m + q, h - m), (m + e, h - m)], CYAN, 3, 255, 2.5, .5, False)
     im = lined(im, [(m, m + 26), (m, m), (m + 26, m)], CYAN, 3, 255, 0, 0, False); im = lined(im, [(w - m, h - m - 26), (w - m, h - m), (w - m - 26, h - m)], YEL, 3, 255, 0, 0, False)
     d = ImageDraw.Draw(im); ticks(d, 48, m - 3, 5, RED + (255,), 6, 3); d.rectangle([84 * S, (m - 3) * S, 112 * S, m * S], fill=RED + (255,))
-    bars(d, w - 104, h - m - 7, 5, 7, RED + (190,), 13)
+    bars(d, w - 104, h - m - 6, 3, 7, RED + (190,), 13)
     save(im, "panel.png")
 
 def plate(name, w, h, m, cuts, line, lit, seed, k=1.0):
@@ -130,9 +131,9 @@ def figure():
     Image.fromarray(np.dstack([(o.clip(0, 1) * 255).astype("uint8"), (k * 190).astype("uint8")])).save(os.path.join(OUT, "figure.png"), optimize=True)
 
 panel(); field(); strip(); tag(); tile()
-plate("rail.png", 440, 106, 8, dict(tr=22, bl=22), RED, YEL, 1)
+plate("rail.png", 440, 106, 8, dict(tr=15, bl=15), RED, YEL, 1)
 plate("plate-a.png", 200, 58, 5, dict(br=14), (0, 168, 184), CYAN, 2); plate("plate-b.png", 200, 58, 5, dict(bl=14, br=14), (0, 168, 184), YEL, 3); plate("plate-c.png", 200, 58, 5, dict(tl=14), (0, 168, 184), RED, 4)
-slab("slab-d.png", STEEL, (30, 58, 78), (0, 150, 168)); slab("slab-y.png", YEL, (255, 248, 150), BLACK); slab("slab-r.png", (196, 6, 48), (255, 60, 100), ICE); slab("slab-c.png", (0, 196, 212), (150, 250, 255), BLACK)
+slab("slab-d.png", STEEL, (30, 58, 78), (0, 150, 168)); slab("slab-y.png", YEL, (255, 248, 150), (255, 255, 224)); slab("slab-r.png", (196, 6, 48), (255, 60, 100), ICE); slab("slab-c.png", (0, 196, 212), (150, 250, 255), (232, 255, 255))
 disc("disc-d.png", (11, 14, 26), (0, 140, 156), RED); disc("disc-y.png", YEL, (255, 250, 170), BLACK); disc("disc-r.png", (196, 6, 48), (255, 70, 110), ICE); disc("disc-c.png", (0, 196, 212), (170, 250, 255), BLACK); disc("dial.png", (6, 8, 17), RED, CYAN, True)
 traces("cables-l.png", 4, False); traces("cables-r.png", 9, True)
 if PIC: figure()
