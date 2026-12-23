@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ephemeros-dots: installs the desktop for the current user, and runs its command.
+set -euo pipefail
+share=/usr/share/ephemeros-dots/sliver; mine="$HOME/.config/sliver"
+[[ $EUID -ne 0 ]] || { echo "Run this as yourself, without sudo." >&2; exit 1; }
+case "${1:-help}" in
+install | update) exec bash "$share/install.sh" ;;
+--version | version) cat "$share/VERSION" ;;
+help | -h | --help)
+    echo "ephemeros-dots install           set it up for you, or update it; needs Lucid"
+    echo "ephemeros-dots on | off          switch to it, or back to what you had"
+    [[ -x $mine/bin/sliver ]] && "$mine/bin/sliver" help | tail -n +2 | sed 's/^sliver /ephemeros-dots /'
+    exit 0 ;;
+*)
+    [[ -x $mine/bin/sliver ]] || { echo "Not set up yet. Run: ephemeros-dots install" >&2; exit 1; }
+    exec "$mine/bin/sliver" "$@" ;;
+esac
