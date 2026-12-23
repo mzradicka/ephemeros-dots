@@ -17,6 +17,10 @@ Item {
         if (c.a < 0.3)
             return "d";
 
+        // pale paint has dark lettering on it, which steel would swallow
+        if (c.hsvSaturation < 0.42 && c.hsvValue > 0.62)
+            return "p";
+
         if (c.hsvSaturation > 0.45 && c.hsvValue > 0.5) {
             if (c.hsvHue > 0.1 && c.hsvHue < 0.2)
                 return "y";
@@ -37,10 +41,17 @@ Item {
     visible: Theme.grit && slab.kind !== ""
     opacity: slab.tone.a < 0.3 ? 0.7 : 1
 
+    Rectangle {
+        anchors.fill: parent
+        visible: slab.kind === "p"
+        color: slab.tone
+    }
+
     BorderImage {
+        visible: slab.kind !== "p"
         width: slab.width * slab.per
         height: slab.height * slab.per
-        source: Theme.grit && slab.kind !== "" ? Quickshell.shellPath("assets/grit/slab-" + slab.kind + ".png") : ""
+        source: Theme.grit && slab.kind !== "" && slab.kind !== "p" ? Quickshell.shellPath("assets/grit/slab-" + slab.kind + ".png") : ""
         horizontalTileMode: BorderImage.Repeat
         verticalTileMode: BorderImage.Repeat
         transform: Scale {

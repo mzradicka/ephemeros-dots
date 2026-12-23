@@ -109,16 +109,42 @@ off() {
     echo "Your previous setup is back."
 }
 
-look() { # look <city|neon>: the theme, and the wallpaper last worn with it
-    local id=$1 w="" was; case $id in city | night-city) id=cyberpunk ;; esac
-    [[ -f $DIR/lucid/themes/$id/quickshell.json ]] || { echo "There is no look called $1: city or neon." >&2; return 1; }
+look() { # look <city|neon|lucid|any theme>: the theme, and the wallpaper last worn with it
+    local id=$1 w="" was
+    case $id in
+    city | night-city) id=cyberpunk ;;
+    lucid) id=$(jq -r '.lookLast // ""' "$DIR/shell/lucidprefs/prefs.json" 2>/dev/null); id=${id:-matugen} ;;
+    esac
+    # a palette built from one colour is the shell's own work
+    [[ $id == colour ]] && { qs -p "$DIR/shell" ipc call look wear colour; return; }
+    [[ $id == matugen || $id == pywal || ( -n $id && -f $DIR/lucid/themes/$id/quickshell.json ) ]] || { echo "There is no look called $1: city, neon, lucid, or a theme: $(ls "$DIR/lucid/themes" | paste -sd' ')" >&2; return 1; }
     was=$(cat "$CACHE/current_theme" 2>/dev/null); mkdir -p "$STATE/looks"
     [[ -n $was ]] && cp -f "$CACHE/current_wallpaper" "$STATE/looks/$was" 2>/dev/null
     w=$(cat "$STATE/looks/$id" 2>/dev/null); [[ -f $w ]] || w=$(ls "$HOME/Pictures/wallpapers/$id"/*.{jpg,jpeg,png,webp} 2>/dev/null | head -1)
     echo "$id" > "$CACHE/current_theme"
     [[ -f $w ]] && "$DIR/hypr/scripts/wallpaper/set-wallpaper.sh" "$w" dark >/dev/null 2>&1
-    "$DIR/lucid/apply-theme.sh" "$id" dark >/dev/null 2>&1
+    [[ $id == matugen || $id == pywal ]] || "$DIR/lucid/apply-theme.sh" "$id" dark >/dev/null 2>&1
 }
+neonwear() { # the wallpaper that is on, in neon, and the neon look with it
+    local w; w=$(cat "$CACHE/current_wallpaper" 2>/dev/null)
+    if [[ $w != "$HOME/Pictures/wallpapers/neon/"* ]]; then
+        w=$(neonwall "$w" 2>&1) || { notify-send -a Sliver "No neon copy was made" "$w" 2>/dev/null; echo "$w" >&2; return 1; }
+        mkdir -p "$STATE/looks"
+        if [[ $(cat "$CACHE/current_theme" 2>/dev/null) == neon ]]; then "$DIR/hypr/scripts/wallpaper/set-wallpaper.sh" "$w" dark >/dev/null 2>&1
+        else printf '%s' "$w" > "$STATE/looks/neon"; fi
+    fi
+    look neon
+}
+loginart() { # dress the login screen in the look that is on
+    local art=grit t="$DIR/sddm/theme.conf" w; [[ $(cat "$CACHE/current_theme" 2>/dev/null) == neon ]] && art=neon
+    mkdir -p "$DIR/sddm/art"; cp "$DIR/seed/$art/"{panel,figure,strip,field,slab-d,slab-y,slab-r}.png "$DIR/sddm/art/"
+    sed -i '/^\(yellow\|red\|bone\|dim\)=/d' "$t"
+    [[ $art == neon ]] && printf 'yellow=#fcee0a\nred=#ff2f5e\nbone=#d6f4ff\ndim=#7fa3b5\n' >> "$t"
+    w=$(cat "$CACHE/current_wallpaper" 2>/dev/null)
+    if [[ -f $w ]]; then magick "${w}[0]" -resize 1920x1080^ -gravity center -extent 1920x1080 -quality 88 "$DIR/sddm/background.jpg" 2>/dev/null; fi
+    return 0
+}
+login() { loginart; sudo bash "$DIR/sddm/install.sh" "$@"; }
 neonwall() { # neonwall <picture>: a neon copy of it, among the neon wallpapers
     [[ -f ${1:-} ]] || { echo "sliver neonwall <picture>" >&2; return 1; }
     python3 -Ic 'import numpy, PIL' 2>/dev/null || { echo "This needs python-numpy and python-pillow." >&2; return 1; }
@@ -129,6 +155,8 @@ neonwall() { # neonwall <picture>: a neon copy of it, among the neon wallpapers
 case "${1:-help}" in
 start | stop | on | off) "$1" ;;
 look | neonwall) "$1" "${2:-}" ;;
+neonwear | loginart) "$1" ;;
+login) shift; login "$@" ;;
 restart) stop; start ;;
 reload) hyprctl reload; stop; start ;;
 settings) qs -p "$DIR/shell" ipc call settings "${2:-open}" ;;
@@ -139,7 +167,9 @@ memory) for p in $(pgrep -f "$DIR/shell"); do awk -v c="$(tr '\0' ' ' < "/proc/$
 sliver on | off               switch to Sliver, or back to what you had
 sliver start | stop | restart the shell only
 sliver look city | neon       the inked look or the neon one, with its wallpaper
+sliver look lucid | <theme>   the original look, in its last colours or in a theme you name
 sliver neonwall <picture>     make a neon copy of a wallpaper
+sliver login [--remove]       put the login screen in place, in the look you have on
 sliver reload                 Hyprland and the shell
 sliver settings [page]        the settings window
 sliver lock                   lock the screen

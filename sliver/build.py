@@ -214,7 +214,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(LUCID, "themes/cyberpunk"), exist_ok=True)
 shutil.copy(os.path.join(HERE, "seed/cyberpunk.json"), os.path.join(LUCID, "themes/cyberpunk/quickshell.json"))
 t = read("Prefs.qml")
-t = sub(t, '    readonly property var builtinThemes: [\n', '    readonly property var builtinThemes: [\n        { "id": "cyberpunk", "name": I18n.tr("Cyberpunk"), "desc": I18n.tr("Scrap metal, blood red and acid yellow"), "swatchBg": "#0a0b12", "swatchAccent": "#fcee0a" },\n')
+t = sub(t, '    readonly property var builtinThemes: [\n', '    readonly property var builtinThemes: [\n        { "id": "cyberpunk", "name": I18n.tr("Cyberpunk"), "desc": I18n.tr("Scrap metal, blood red and acid yellow"), "swatchBg": "#171118", "swatchAccent": "#e3d22e" },\n')
 write("Prefs.qml", t)
 p = "lucidprefs/prefs.json"
 # a Lucid that was never opened has no settings yet
@@ -1314,7 +1314,7 @@ def auto_slab(p):
 done = {}
 for d in ("lucidclock", "lucidlens", "lucidprint", "lucidedit", "lucidshot", "lucidkeys", "lucidlock", "lucidlock/parts", "lucidaod", "lucidosd", "lucidnotif", "luciddesktop", "lucidlumen", "lucidmoji", "lucidpolkit", "lucidprefs", "lucidui", "lucidcc", "lucidbar", "luciddocks"):
     for f in sorted(glob.glob(os.path.join(SHELL, d, "*.qml"))):
-        if PICTURES.search(os.path.basename(f)) or f.endswith("lucidbar/BarPill.qml"): continue
+        if PICTURES.search(os.path.basename(f)) or f.endswith(("lucidbar/BarPill.qml", "lucidui/BatteryPill.qml")): continue
         k = auto_slab(os.path.relpath(f, SHELL))
         if k: done[d] = done.get(d, 0) + k
 print("drawn by the general pass:", ", ".join(f"{d} {k}" for d, k in done.items()))
@@ -1366,7 +1366,7 @@ os.makedirs(os.path.join(LUCID, "themes/neon"), exist_ok=True)
 shutil.copy(os.path.join(HERE, "seed/neon.json"), os.path.join(LUCID, "themes/neon/quickshell.json"))
 shutil.copy(os.path.join(HERE, "qml/Glitch.qml"), SHELL)
 t = read("Prefs.qml")
-write("Prefs.qml", sub(t, '    readonly property var builtinThemes: [\n', '    readonly property var builtinThemes: [\n        { "id": "neon", "name": I18n.tr("Neon 2077"), "desc": I18n.tr("Cut black glass, signal yellow, cyan and red") },\n'))
+write("Prefs.qml", sub(t, '    readonly property var builtinThemes: [\n', '    readonly property var builtinThemes: [\n        { "id": "neon", "name": I18n.tr("Neon 2077"), "desc": I18n.tr("Cut black glass, signal yellow, cyan and red"), "swatchBg": "#080911", "swatchAccent": "#00f0ff" },\n'))
 for p in ("Theme.qml", "lucidbar/Theme.qml"):
     t = read(p)
     t, n = re.subn(r'String\(m\.shadow\)\.toLowerCase\(\) === "#0a080a"', '["#0a080a", "#02040a"].includes(String(m.shadow).toLowerCase())', t)
@@ -1386,6 +1386,145 @@ for f in glob.glob(os.path.join(SHELL, "**/*.qml"), recursive=True):
     if not p.endswith("Theme.qml"):
         for old, new in (("#e6d9d2", "bone"), ("#a8949f", "boneDim"), ("#d9b92c", "folder"), ("#8a6a1c", "folderDark")): t = t.replace(f'"{old}"', "Theme." + new)
     if t != s: write(p, t)
+
+# ---- 5g. the battery: a number that reads at any charge ----------------------
+t = read("lucidui/BatteryPill.qml")
+t = sub(t, "(bp.low ? Theme.error : Theme.text)", "(bp.low ? Theme.error : (Theme.grit ? Theme.accent : Theme.text))")
+t = sub(t, "    readonly property color emptyColor: Theme.alpha(Theme.text, 0.28)\n", """    // solid, so nothing behind the bar gets between the number and its ground. the
+    // fill stays far enough from the lettering that one colour reads across its edge
+    readonly property color emptyColor: bp.low ? Theme._mix(Theme.bgOpaque, Theme.error, 0.3) : Theme._mix(Theme.bgOpaque, Theme.text, 0.14)
+    readonly property color fillSoft: Theme._mix(Theme.bgOpaque, bp.fillColor, bp.low ? 0.55 : (bp.charging || Theme.grit ? 0.4 : 0.34))
+""")
+t = t.replace("4.5 * bp.content", "(Theme.grit ? 0 : 4.5 * bp.content)").replace("10.5 * Theme.fontScale", "12 * Theme.fontScale").replace("weight: 700", "weight: 800")
+t = sub(t, "bp.u(30) : bp.u(22)", "bp.u(33) : bp.u(22)"); t = sub(t, "implicitHeight: bp.u(15)", "implicitHeight: bp.u(17)")
+t = sub(t, "                color: bp.fillColor\n", "                color: bp.showText ? bp.fillSoft : bp.fillColor\n")
+t = sub(t, "                color: Theme.bgOpaque\n            }\n", """                color: Theme.text
+            }
+
+            // how full it is, at a glance
+            Rectangle {
+                visible: bp.showText
+                x: Theme.grit ? 0 : bp.u(3)
+                width: body.width - x * 2
+                height: Math.max(2, bp.u(2))
+                anchors.bottom: parent.bottom
+                color: bp.fillColor
+            }
+""")
+write("lucidui/BatteryPill.qml", t)
+
+# ---- 5h. the looks, in the menus ---------------------------------------------
+STYLE = {"cornerScale": 1, "fontFamily": "Google Sans", "envIconSet": "gravity", "workspacesStyle": "dots", "dockIconTiles": True,
+         "launcherContentScale": 0.8, "lockBlur": 50, "lockDim": 40, "lockTint": True}
+own = lambda *p: json.load(open(os.path.join(SRC, ".config/quickshell", *p))) if os.path.exists(os.path.join(SRC, ".config/quickshell", *p)) else {}
+theirs, seed = own("lucidprefs/prefs.json"), json.load(open(os.path.join(HERE, "seed/prefs.json")))
+first = {"lucid": {k: theirs.get(k, v) for k, v in STYLE.items()}, "drawn": {k: seed[k] for k in STYLE}}
+first["lucid"]["glass"] = own("lucidbar/blur.json").get("value", 0.2); first["drawn"]["glass"] = 0
+write("Looks.qml", open(os.path.join(HERE, "qml/Looks.qml")).read().replace("LOOK_DEFAULTS", "(" + json.dumps(first) + ")"))
+t = read("Prefs.qml")
+t = sub(t, "    property alias inkStyle: s.inkStyle\n", """    property alias inkStyle: s.inkStyle
+    property alias lookFamily: s.lookFamily
+    property alias lookKept: s.lookKept
+    property alias lookLast: s.lookLast
+    // city, neon, or one of lucid's own
+    readonly property string look: root.currentTheme === "cyberpunk" ? "city" : (root.currentTheme === "neon" ? "neon" : "lucid")
+
+    function wearLook(id) {
+        const theme = id === "city" ? "cyberpunk" : (id === "lucid" ? (root.lookLast || "matugen") : id);
+        if (theme !== root.currentTheme)
+            root.themeChangeRequested(theme);
+
+    }
+""")
+t = sub(t, "            property bool inkStyle: true\n", "            property bool inkStyle: true\n            property string lookFamily: \"drawn\"\n            property string lookKept: \"\"\n            property string lookLast: \"\"\n")
+write("Prefs.qml", t)
+t = read("lucidprefs/ThemePage.qml")
+t = sub(t, '        SettingRow {\n            title: I18n.tr("Light or dark")', """        SettingRow {
+            title: I18n.tr("Look")
+            description: I18n.tr("Night City is drawn in ink, Neon 2077 is cut from black glass, and Lucid is the original, with any of its colour schemes below. Each keeps its own corners, font, icons and glass.")
+            stacked: true
+
+            M3Segmented {
+                width: Math.min(parent.width, Theme.dp(420))
+                current: Prefs.look
+                options: [{
+                    "key": "city",
+                    "label": "Night City"
+                }, {
+                    "key": "neon",
+                    "label": "Neon 2077"
+                }, {
+                    "key": "lucid",
+                    "label": "Lucid"
+                }]
+                onChosen: (key) => {
+                    return Prefs.wearLook(key);
+                }
+            }
+
+        }
+
+        SettingRow {
+            title: I18n.tr("Light or dark")""")
+write("lucidprefs/ThemePage.qml", t)
+t = read("lucidprefs/SettingsHost.qml")
+write("lucidprefs/SettingsHost.qml", sub(t, "        function general(): void {\n", "        function theme(): void {\n            host.show(\"theme\");\n        }\n\n        function general(): void {\n"))
+t = read("luciddocks/Dock.qml")
+t = sub(t, '        "desc": I18n.tr("Change the colour scheme"),\n        "glyph": DockIcons.palette\n    }, {\n', """        "desc": I18n.tr("Change the colour scheme"),
+        "glyph": DockIcons.palette
+    }].concat([["city", "Night City", I18n.tr("The inked look: rough metal and torn paint")], ["neon", "Neon 2077", I18n.tr("The neon look: cut black glass and signal colours")], ["lucid", "Lucid", I18n.tr("The original look, in the scheme you last had")]].filter((l) => {
+        return l[0] !== Prefs.look;
+    }).map((l) => {
+        return {
+            "id": "look-" + l[0],
+            "name": I18n.tr("Look: %1", l[1]),
+            "desc": l[2],
+            "glyph": "style"
+        };
+    }), [{
+        "id": "neonwall",
+        "name": I18n.tr("Turn Wallpaper Neon"),
+        "desc": I18n.tr("Makes a neon copy of this wallpaper and wears it"),
+        "glyph": "auto_fix_high"
+    }, {
+        "id": "bar-hide",
+        "name": Prefs.barAutoHide ? I18n.tr("Keep Top Bar Visible") : I18n.tr("Hide Top Bar Automatically"),
+        "desc": I18n.tr("While hiding, it still shows on an empty workspace"),
+        "glyph": Prefs.barAutoHide ? DockIcons.visible : DockIcons.hidden
+    }, {
+        "id": "dock-hide",
+        "name": Prefs.dockAutoHide ? I18n.tr("Keep Dock Visible") : I18n.tr("Hide Dock Automatically"),
+        "desc": I18n.tr("While hiding, it still shows on an empty workspace"),
+        "glyph": Prefs.dockAutoHide ? DockIcons.visible : DockIcons.hidden
+    }, {
+        "id": "login",
+        "name": I18n.tr("Install Login Screen"),
+        "desc": I18n.tr("In the look you have on now. Opens a terminal that asks for your password"),
+        "glyph": "login"
+    }, {
+""")
+t = sub(t, '        "desc": I18n.tr("Open Lucid\'s settings"),\n        "glyph": DockIcons.settings\n    }]\n', '        "desc": I18n.tr("Open Lucid\'s settings"),\n        "glyph": DockIcons.settings\n    }])\n')
+t = sub(t, '        } else if (id === "keyboard") {\n', """        } else if (id.startsWith("look-")) {
+            dockWindow.menuOpen = false;
+            Prefs.wearLook(id.slice(5));
+        } else if (id === "neonwall") {
+            dockWindow.menuOpen = false;
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/sliver/bin/sliver", "neonwear"]);
+        } else if (id === "bar-hide") {
+            dockWindow.menuOpen = false;
+            Prefs.barAutoHide = !Prefs.barAutoHide;
+        } else if (id === "dock-hide") {
+            dockWindow.menuOpen = false;
+            dockWindow.toggleAutoHide();
+        } else if (id === "login") {
+            dockWindow.menuOpen = false;
+            Quickshell.execDetached(["xdg-terminal-exec", "sh", "-c", "\\"$HOME/.config/sliver/bin/sliver\\" login; printf 'Press Return to close'; read -r _"]);
+        } else if (id === "keyboard") {
+""")
+write("luciddocks/Dock.qml", t)
+
+t = read("shell.qml")
+write("shell.qml", sub(t, "ShellRoot {\n    id: root\n", "ShellRoot {\n    id: root\n\n    Looks {\n    }\n"))
 
 # ---- 6. the entry point, and how the shell is started -----------------------
 main = open(os.path.join(HYPR, "hyprland.lua.lucid")).read()

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Lucid's original themes look like Lucid again: its corners, font, icons and glass come back
+  with them, and each look remembers what you change in it. They are as light as the others
+- The `Super` menu can switch looks, turn a wallpaper neon, hide or keep the bar and dock, and
+  install the login screen. Settings > Theme has the looks too
+- The battery number is one colour on a solid ground, and reads at any charge
+- `sliver look lucid` or any theme's name, `sliver login`, `sliver settings theme`
+
 ## 1.1.1
 
 - Neon 2077: cards and buttons no longer poke out through the cut corners of a panel

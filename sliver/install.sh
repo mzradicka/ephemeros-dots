@@ -97,13 +97,8 @@ mkdir -p "$to/bin" "$to/seed"
 own=1; [[ $from -ef $to ]] && own=0
 if (( own )); then cp "$from/bin/sliver" "$to/bin/"; cp -r "$from/seed/"* "$to/seed/"; mkdir -p "$to/qml"; cp "$from/qml/"* "$to/qml/"; fi
 # the login screen is made ready here; sddm/install.sh puts it in place, with sudo
-mkdir -p "$to/sddm/art"; if (( own )); then cp "$from/sddm/"*.* "$to/sddm/"; fi
-art=grit; [[ $(cat "$HOME/.cache/current_theme" 2>/dev/null) == neon ]] && art=neon
-cp "$from/seed/$art/"{panel,figure,strip,field,slab-d,slab-y,slab-r}.png "$to/sddm/art/"
-sed -i '/^\(yellow\|red\|bone\|dim\)=/d' "$to/sddm/theme.conf"
-[[ $art == neon ]] && printf 'yellow=#fcee0a\nred=#ff2f5e\nbone=#d6f4ff\ndim=#7fa3b5\n' >> "$to/sddm/theme.conf"
-wall=$(cat "$HOME/.cache/current_wallpaper" 2>/dev/null || true)
-if [[ -f $wall ]]; then magick "${wall}[0]" -resize 1920x1080^ -gravity center -extent 1920x1080 -quality 88 "$to/sddm/background.jpg" 2>/dev/null || true; fi
+mkdir -p "$to/sddm"; if (( own )); then cp "$from/sddm/"*.* "$to/sddm/"; fi
+"$to/bin/sliver" loginart
 if (( own )); then cp "$from/build.py" "$from/draw.py" "$from/draw_neon.py" "$from/neon_wall.py" "$from/install.sh" "$from/README.md" "$to/"; fi
 
 mkdir -p "$HOME/Pictures/wallpapers/"{cyberpunk,neon}
