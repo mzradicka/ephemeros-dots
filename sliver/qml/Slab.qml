@@ -24,6 +24,9 @@ Item {
             if (c.hsvHue < 0.06 || c.hsvHue > 0.9)
                 return "r";
 
+            if (Theme.neon && c.hsvHue > 0.44 && c.hsvHue < 0.56)
+                return "c";
+
         }
         return "d";
     }

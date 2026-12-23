@@ -732,6 +732,12 @@ t = sub(t, "                        radius: Theme.pill(activePill.height)\n     
                         }
 
                         color: Theme.grit ? "transparent" : activePill.litWs""")
+# pointing at the row never moves it: a number that grew pushed the next one under
+# the pointer, which grew in turn. the mark stays put, the number takes the colour
+t = sub(t, "return root.rowHovered && root.litSlot === index ? root.cellSize + root.litGrow : root.cellSize;", "return root.cellSize;")
+t = sub(t, "root.litSlot: root.rowHovered && root.hoveredSlot !== -1 ? root.hoveredSlot : root.activeSlot".replace("root.litSlot:", "litSlot:"), "litSlot: root.activeSlot")
+t = sub(t, "Theme.barFs(root.rowHovered ? 13 : 12)", "Theme.barFs(12)", 2)
+t = sub(t, "color: dot.isUrgent ? Theme.error : (", "color: dot.isUrgent ? Theme.error : root.hoveredSlot === dot.index && !dot.isFocused ? Theme.accent : (")
 # torn paint has no soft edge to blend with: every number gets a square of its own,
 # two pixels apart, and nothing shows from under the one in use
 t = sub(t, "readonly property bool joinL: run.occupied && ", "readonly property bool joinL: !Theme.grit && run.occupied && ")
@@ -802,7 +808,7 @@ t = read("lucidicons/LucidIcons.qml")
 write("lucidicons/LucidIcons.qml", sub(t, '        return (set || root.set) === "inked";\n', '        return Theme.grit && (set || root.set) === "inked";\n'))
 t = read("lucidprefs/GeneralPage.qml")
 t = sub(t, 'I18n.tr("Drawn in ink")', 'I18n.tr("Night City artwork")')
-t = sub(t, 'I18n.tr("Thick outlines, off-register colour behind the panels, halftone dots and heavier lettering, like a printed comic.")', 'I18n.tr("Rough metal, torn paint and ink over the whole shell. Comes with the Cyberpunk theme.")')
+t = sub(t, 'I18n.tr("Thick outlines, off-register colour behind the panels, halftone dots and heavier lettering, like a printed comic.")', 'I18n.tr("The drawn metal, paint and glass over the whole shell. Comes with the Cyberpunk and Neon 2077 themes.")')
 write("lucidprefs/GeneralPage.qml", t)
 # the lock screen's pills follow the corner dial
 for p, th, n in (("lucidlock/parts/Status.qml", "st.theme", 4), ("lucidlock/parts/Power.qml", "pw.theme", 2)):
@@ -917,10 +923,14 @@ t = sub(t, """                    color: "white"
                         art: "strip"
                     }
 
+                    Glitch {
+                        on: parent
+                    }
+
                     text: ses.armed""")
 t = sub(t, "                    weight: 560\n                    rounded: 100\n", "                    rounded: 100\n")
 t = sub(t, "(tile.hot ? Theme.fgPrimary : Theme.text)", "(tile.hot ? Theme.fgPrimary : (Theme.grit && tile.index === ses.actions.length - 1 ? Theme.error : Theme.text))")
-t = sub(t, 'I18n.tr("See you soon, %1", ses.who)', '(Theme.grit ? "No happy endings, " + ses.who : I18n.tr("See you soon, %1", ses.who))')
+t = sub(t, 'I18n.tr("See you soon, %1", ses.who)', '(Theme.grit ? (Theme.neon ? "Jacking out, " : "No happy endings, ") + ses.who : I18n.tr("See you soon, %1", ses.who))')
 write("lucidsession/Session.qml", t)
 t = read("lucidnotif/NotifPopupCard.qml")
 t = sub(t, "        visible: Theme.inked && popupCard.surfaceColor.a > 0.5\n", "        visible: Theme.inked && !Theme.grit && popupCard.surfaceColor.a > 0.5\n")
@@ -1251,6 +1261,131 @@ t = sub(t, "            readonly property bool barRevealed: bar.barIn && (!Prefs
 
             readonly property bool barRevealed: bar.barIn && (!Prefs.barAutoHide || bar.placeFree || """)
 write("shell.qml", t)
+
+# ---- 5e. every other filled box ----------------------------------------------
+# the parts nobody went over by hand: apps, lock screen, settings pages, tool bars.
+# a rounded box in one of the surface or accent colours becomes a drawn slab; what
+# is too small to carry a drawing, a wash under the pointer, or a picture of
+# something else (previews, maps) stays as it is
+PICTURES = re.compile(r"Preview|Sample|Sketch|Thumb|Map|Drawing|Loupe|Palette|Swatch|Mark|Transition|Blob|Dashed|Ring|Spinner|Frame|Trimmer|Accent|Colour|Color|Wave|Skeleton|ClockTile|WeatherGlyph|Flip")
+FILLS = re.compile(r"surface|\bbg|[cC]ard|[cC]ontainer|accent|[pP]rimary|error|secondary|tertiary|wrong|success|warning|\.tone|\.fill|\.base|capFace")
+def auto_slab(p):
+    src = read(p); lines = src.split("\n"); out = {}; n = 0
+    for i, line in enumerate(lines):
+        m = re.match(r"^( *)(?:[\w.]+: |default property \w+ \w+: )?Rectangle \{$", line)
+        if not m: continue
+        pad = m[1] + "    "; end = next((j for j in range(i + 1, len(lines)) if lines[j] == m[1] + "}"), None)
+        if end is None: continue
+        own = {}
+        for j in range(i + 1, end):
+            k = re.match("^" + pad + r"((?:default property alias )?[\w.]+): ?(.*)$", lines[j])
+            if k: own[k[1]] = (j, k[2])
+            if re.match("^" + pad + r"(Slab|Grit|CardArt|Slab2) \{", lines[j]): own["drawn"] = (j, "")
+            if re.match("^" + pad + r"default property", lines[j]): own["drawn"] = (j, "")
+        if "drawn" in own or "color" not in own or "gradient" in own: continue
+        j, expr = own["color"]
+        if expr.endswith(("{", "(", "?", ":", "&&", "||")) or not FILLS.search(re.sub(r"Theme\.fg\w+", "", expr)): continue
+        if re.search(r"[sS]crim|shadow|state|\bgrit\b|bg\.a\b|Theme\.text\b", expr): continue
+        # an outline that shows where the keyboard is would vanish under the drawing
+        if any("ocus" in own.get(k, (0, ""))[1] for k in ("border.width", "border.color")): continue
+        if own.get("id", (0, ""))[1].startswith("island"): continue
+        if not any(k == "radius" or k.endswith("Radius") for k in own): continue
+        if re.search(r"width / 2", own.get("radius", (0, ""))[1]) and "min" not in own["radius"][1]: continue
+        small = False
+        for side in ("width", "height", "implicitHeight", "implicitWidth"):
+            k = re.fullmatch(r"(?:[\w.]*[dD]p\(|Math\.(?:max|round)\()?(\d+(?:\.\d+)?)\)?(?: \* [\w.]+)?", own.get(side, (0, ""))[1])
+            if k and float(k[1]) < 12: small = True
+        if small: continue
+        # said without a name, the box's own properties are not in reach of what is inside it
+        mine = {k[1] for l in lines[i + 1:end] if (k := re.match("^" + pad + r"(?:default |readonly |required )*property [\w<>.]+ (\w+)", l))} | {"enabled", "width", "height", "activeFocus", "radius"}
+        tone = re.sub(r"(?<![\w.\"'])(" + "|".join(sorted(mine)) + r")\b(?!\s*:)", r"parent.\1", expr)
+        out[j] = f'{pad}color: Theme.grit ? "transparent" : ({expr})\n\n{pad}Slab {{\n{pad}    tone: {tone}\n{pad}}}\n'
+        if "border.width" in own and "?" not in own["border.width"][1] and not own["border.width"][1].endswith("{"):
+            b, e = own["border.width"]; out[b] = f"{pad}border.width: Theme.grit ? 0 : ({e})"
+        n += 1
+    if n:
+        t = "\n".join(out.get(i, l) for i, l in enumerate(lines))
+        if "/parts/" in p:   # they have a Power and a Clock of their own
+            t = t.replace("    Slab {\n", "    Shell.Slab {\n").replace('Theme.grit ? ', 'Shell.Theme.grit ? ')
+            t = re.sub(r"\A((?:(?:pragma|//).*\n)*)(import .*\n)", r"\1\2import qs as Shell\n", t, count=1)
+        elif not re.search(r"^import qs$", t, re.M): t = re.sub(r"\A((?:(?:import|pragma|//).*\n)*?)(import .*\n)", r"\1\2import qs\n", t, count=1)
+        write(p, t)
+    return n
+done = {}
+for d in ("lucidclock", "lucidlens", "lucidprint", "lucidedit", "lucidshot", "lucidkeys", "lucidlock", "lucidlock/parts", "lucidaod", "lucidosd", "lucidnotif", "luciddesktop", "lucidlumen", "lucidmoji", "lucidpolkit", "lucidprefs", "lucidui", "lucidcc", "lucidbar", "luciddocks"):
+    for f in sorted(glob.glob(os.path.join(SHELL, d, "*.qml"))):
+        if PICTURES.search(os.path.basename(f)) or f.endswith("lucidbar/BarPill.qml"): continue
+        k = auto_slab(os.path.relpath(f, SHELL))
+        if k: done[d] = done.get(d, 0) + k
+print("drawn by the general pass:", ", ".join(f"{d} {k}" for d, k in done.items()))
+
+# notifications are cards like any other, and headings keep clear of the frame
+t = read("lucidnotif/NotifSurface.qml")
+t = sub(t, "        color: Theme.layer(surface.ground,", "        color: Theme.grit ? \"transparent\" : Theme.layer(surface.ground,")
+t = sub(t, "        clip: true\n\n        NotifCard {\n", "        clip: true\n\n        Slab {\n            tone: surface.ground\n        }\n\n        NotifCard {\n")
+write("lucidnotif/NotifSurface.qml", t)
+t = read("lucidnotif/NotifGroup.qml")
+t = sub(t, "            color: Theme.layer(headTones.surface,", "            Slab {\n                tone: headTones.surface\n            }\n\n            color: Theme.grit ? \"transparent\" : Theme.layer(headTones.surface,")
+write("lucidnotif/NotifGroup.qml", t)
+t = read("lucidnotif/NotifPillButton.qml")
+t = sub(t, "        color: Theme.layer(btn.container,", "        Slab {\n            tone: btn.container\n        }\n\n        color: Theme.grit ? \"transparent\" : Theme.layer(btn.container,")
+write("lucidnotif/NotifPillButton.qml", t)
+t = read("lucidbar/Notifications.qml")
+for side, n in (("left", 14), ("right", 14), ("top", 16), ("bottom", 14)):
+    t = sub(t, f"                    anchors.{side}Margin: Theme.dp({n})\n", f"                    anchors.{side}Margin: Theme.dp(Theme.grit ? {n + 7} : {n})\n")
+write("lucidbar/Notifications.qml", t)
+t = read("lucidmoji/MojiFace.qml")
+write("lucidmoji/MojiFace.qml", sub(t, "    readonly property real pad: Theme.dp(18)\n", "    readonly property real pad: Theme.dp(Theme.grit ? 24 : 18)\n"))
+
+# lucid keeps every settings page that was ever opened until a minute after the
+# window closes. on a small machine that is several hundred megabytes: a page is
+# let go soon after it is left, and the window soon after it is closed
+t = read("lucidprefs/Settings.qml")
+t = sub(t, "                    // only the page on screen follows the window; every page ever\n", """                    Timer {
+                        interval: 6000
+                        running: paneLoader.everActive && !pane.active
+                        onTriggered: {
+                            paneLoader.everActive = false;
+                            Qt.callLater(gc);
+                        }
+                    }
+
+                    // only the page on screen follows the window; every page ever
+""")
+write("lucidprefs/Settings.qml", t)
+t = read("lucidprefs/SettingsHost.qml")
+t = sub(t, "        interval: 60000\n", "        interval: 12000\n")
+t = sub(t, "            window.active = false;\n", "            window.active = false;\n            Qt.callLater(gc);\n")
+write("lucidprefs/SettingsHost.qml", t)
+
+# ---- 5f. two looks out of one set of parts ----------------------------------
+# the palette says which: #0a080a is the inked Night City, #02040a its neon side.
+# they differ in the pictures the parts are cut from and in a few fixed colours
+shutil.copytree(os.path.join(HERE, "seed/neon"), os.path.join(SHELL, "assets/neon"), dirs_exist_ok=True)
+os.makedirs(os.path.join(LUCID, "themes/neon"), exist_ok=True)
+shutil.copy(os.path.join(HERE, "seed/neon.json"), os.path.join(LUCID, "themes/neon/quickshell.json"))
+shutil.copy(os.path.join(HERE, "qml/Glitch.qml"), SHELL)
+t = read("Prefs.qml")
+write("Prefs.qml", sub(t, '    readonly property var builtinThemes: [\n', '    readonly property var builtinThemes: [\n        { "id": "neon", "name": I18n.tr("Neon 2077"), "desc": I18n.tr("Cut black glass, signal yellow, cyan and red") },\n'))
+for p in ("Theme.qml", "lucidbar/Theme.qml"):
+    t = read(p)
+    t, n = re.subn(r'String\(m\.shadow\)\.toLowerCase\(\) === "#0a080a"', '["#0a080a", "#02040a"].includes(String(m.shadow).toLowerCase())', t)
+    if n != 1: sys.exit("build: looks")
+    t = sub(t, "    readonly property bool grit: root.inked\n", """    readonly property bool grit: root.inked
+    readonly property bool neon: root.grit && String(m.shadow).toLowerCase() === "#02040a"
+    readonly property string artDir: root.neon ? "assets/neon/" : "assets/grit/"
+    readonly property color bone: root.neon ? "#d6f4ff" : "#e6d9d2"
+    readonly property color boneDim: root.neon ? "#7fa3b5" : "#a8949f"
+    readonly property color folder: root.neon ? "#fcee0a" : "#d9b92c"
+    readonly property color folderDark: root.neon ? "#00a7b5" : "#8a6a1c"
+""")
+    write(p, t)
+for f in glob.glob(os.path.join(SHELL, "**/*.qml"), recursive=True):
+    p = os.path.relpath(f, SHELL); t = s = read(p)
+    t = t.replace('Quickshell.shellPath("assets/grit/', 'Quickshell.shellPath(Theme.artDir + "')
+    if not p.endswith("Theme.qml"):
+        for old, new in (("#e6d9d2", "bone"), ("#a8949f", "boneDim"), ("#d9b92c", "folder"), ("#8a6a1c", "folderDark")): t = t.replace(f'"{old}"', "Theme." + new)
+    if t != s: write(p, t)
 
 # ---- 6. the entry point, and how the shell is started -----------------------
 main = open(os.path.join(HYPR, "hyprland.lua.lucid")).read()

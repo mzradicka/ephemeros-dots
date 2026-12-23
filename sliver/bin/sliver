@@ -109,8 +109,26 @@ off() {
     echo "Your previous setup is back."
 }
 
+look() { # look <city|neon>: the theme, and the wallpaper last worn with it
+    local id=$1 w="" was; case $id in city | night-city) id=cyberpunk ;; esac
+    [[ -f $DIR/lucid/themes/$id/quickshell.json ]] || { echo "There is no look called $1: city or neon." >&2; return 1; }
+    was=$(cat "$CACHE/current_theme" 2>/dev/null); mkdir -p "$STATE/looks"
+    [[ -n $was ]] && cp -f "$CACHE/current_wallpaper" "$STATE/looks/$was" 2>/dev/null
+    w=$(cat "$STATE/looks/$id" 2>/dev/null); [[ -f $w ]] || w=$(ls "$HOME/Pictures/wallpapers/$id"/*.{jpg,jpeg,png,webp} 2>/dev/null | head -1)
+    echo "$id" > "$CACHE/current_theme"
+    [[ -f $w ]] && "$DIR/hypr/scripts/wallpaper/set-wallpaper.sh" "$w" dark >/dev/null 2>&1
+    "$DIR/lucid/apply-theme.sh" "$id" dark >/dev/null 2>&1
+}
+neonwall() { # neonwall <picture>: a neon copy of it, among the neon wallpapers
+    [[ -f ${1:-} ]] || { echo "sliver neonwall <picture>" >&2; return 1; }
+    python3 -Ic 'import numpy, PIL' 2>/dev/null || { echo "This needs python-numpy and python-pillow." >&2; return 1; }
+    local n; n=$(basename "$1"); mkdir -p "$HOME/Pictures/wallpapers/neon"
+    n="$HOME/Pictures/wallpapers/neon/${n%.*}-neon.jpg"; python3 -I "$DIR/neon_wall.py" "$1" "$n" && echo "$n"
+}
+
 case "${1:-help}" in
 start | stop | on | off) "$1" ;;
+look | neonwall) "$1" "${2:-}" ;;
 restart) stop; start ;;
 reload) hyprctl reload; stop; start ;;
 settings) qs -p "$DIR/shell" ipc call settings "${2:-open}" ;;
@@ -120,6 +138,8 @@ memory) for p in $(pgrep -f "$DIR/shell"); do awk -v c="$(tr '\0' ' ' < "/proc/$
 *) cat <<EOF
 sliver on | off               switch to Sliver, or back to what you had
 sliver start | stop | restart the shell only
+sliver look city | neon       the inked look or the neon one, with its wallpaper
+sliver neonwall <picture>     make a neon copy of a wallpaper
 sliver reload                 Hyprland and the shell
 sliver settings [page]        the settings window
 sliver lock                   lock the screen

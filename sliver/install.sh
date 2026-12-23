@@ -73,6 +73,16 @@ json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 PY
 fi
 
+# the bar's pieces keep their size under the pointer
+if [[ ! -f $state/layout-4 ]]; then
+    python3 - "$stage/shell/lucidprefs/prefs.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["barHoverGrow"] = 0
+if d.get("lockBlur") == 50: d["lockBlur"] = 8; d["lockDim"] = 48   # the drawing shows on the lock screen
+json.dump(d, open(sys.argv[1], "w"), indent=4, ensure_ascii=False)
+PY
+fi
+
 # copied over the old files, never removed first: Hyprland reloads the moment
 # its config changes, and must not find a file missing
 # the shell reloads on every changed file too, so it waits outside meanwhile
@@ -80,7 +90,7 @@ again=0
 if qs -p "$to/shell" ipc show >/dev/null 2>&1; then again=1; qs kill -p "$to/shell" >/dev/null 2>&1; sleep 1; fi
 mkdir -p "$to" "$state"
 cp -rT "$stage" "$to"
-echo "$look" > "$state/look"; touch "$state/layout-1" "$state/layout-2"
+echo "$look" > "$state/look"; touch "$state"/layout-{1,2,3,4}
 mkdir -p "$to/bin" "$to/seed"
 [[ -d $state/first-version ]] && for f in binds specials; do [[ -f $to/hypr/$f.lua ]] && mv "$to/hypr/$f.lua" "$state/first-version/"; done
 # a copy of the builder, so it can be run again from here; run from here, it is that copy
@@ -88,12 +98,15 @@ own=1; [[ $from -ef $to ]] && own=0
 if (( own )); then cp "$from/bin/sliver" "$to/bin/"; cp -r "$from/seed/"* "$to/seed/"; mkdir -p "$to/qml"; cp "$from/qml/"* "$to/qml/"; fi
 # the login screen is made ready here; sddm/install.sh puts it in place, with sudo
 mkdir -p "$to/sddm/art"; if (( own )); then cp "$from/sddm/"*.* "$to/sddm/"; fi
-cp "$from/seed/grit/"{panel,figure,strip,field,slab-d,slab-y,slab-r}.png "$to/sddm/art/"
+art=grit; [[ $(cat "$HOME/.cache/current_theme" 2>/dev/null) == neon ]] && art=neon
+cp "$from/seed/$art/"{panel,figure,strip,field,slab-d,slab-y,slab-r}.png "$to/sddm/art/"
+sed -i '/^\(yellow\|red\|bone\|dim\)=/d' "$to/sddm/theme.conf"
+[[ $art == neon ]] && printf 'yellow=#fcee0a\nred=#ff2f5e\nbone=#d6f4ff\ndim=#7fa3b5\n' >> "$to/sddm/theme.conf"
 wall=$(cat "$HOME/.cache/current_wallpaper" 2>/dev/null || true)
 if [[ -f $wall ]]; then magick "${wall}[0]" -resize 1920x1080^ -gravity center -extent 1920x1080 -quality 88 "$to/sddm/background.jpg" 2>/dev/null || true; fi
-if (( own )); then cp "$from/build.py" "$from/draw.py" "$from/install.sh" "$from/README.md" "$to/"; fi
+if (( own )); then cp "$from/build.py" "$from/draw.py" "$from/draw_neon.py" "$from/neon_wall.py" "$from/install.sh" "$from/README.md" "$to/"; fi
 
-mkdir -p "$HOME/Pictures/wallpapers/cyberpunk"
+mkdir -p "$HOME/Pictures/wallpapers/"{cyberpunk,neon}
 # Hyprland reloads at the first changed file, and can miss the ones after it
 if (( again )); then hyprctl reload >/dev/null 2>&1 || true; "$to/bin/sliver" start; fi
 echo "Installed. Switch to it with: $to/bin/sliver on"

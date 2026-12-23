@@ -1,13 +1,15 @@
 # Ephemeros dots: Sliver
 
-A lighter [Lucid](https://github.com/Sn3akyy1/lucid) with an inked night city look: rough
-metal, torn paint, cables, blood red and acid yellow. Same bar, launcher, settings, power
-menu and file manager; panels are only built while you use them.
+A lighter [Lucid](https://github.com/Sn3akyy1/lucid) in two cyberpunk looks: an inked night
+city, all rough metal, torn paint and cables, and a neon one of cut black glass. Same bar,
+launcher, settings, power menu and file manager; panels are only built while you use them.
 
 ![The desktop](screenshots/desktop.jpg)
 ![The launcher](screenshots/launcher.jpg)
 ![Bar and dock](screenshots/bar-and-dock.png)
 ![Widgets](screenshots/widgets.jpg)
+![Neon 2077](screenshots/neon-launcher.jpg)
+![Neon desktop](screenshots/neon-desktop.jpg)
 
 ## Install
 
@@ -25,8 +27,17 @@ cd ephemeros-dots
 `sliver off` brings back the desktop you had, with its theme and wallpaper. With another
 version of Lucid the build may stop with a message; nothing is changed then.
 
-Pictures in `~/Pictures/wallpapers/cyberpunk` are offered as wallpapers for the theme. None
-come with it, so the one in the screenshots is not included.
+## The two looks
+
+```sh
+~/.config/sliver/bin/sliver look city     # inked: the Cyberpunk theme
+~/.config/sliver/bin/sliver look neon     # Neon 2077
+```
+
+The theme picker (`Super + T`) has both too. Each takes its wallpaper from its own folder,
+`~/Pictures/wallpapers/cyberpunk` and `~/Pictures/wallpapers/neon`. No wallpapers come with it,
+so the ones in the screenshots are not included, but `sliver neonwall <picture>` turns one of
+yours neon. That needs `python-numpy` and `python-pillow`.
 
 ## Keys
 
@@ -45,8 +56,11 @@ While hiding, both still show on an empty workspace.
   after closing. Widgets, desktop icons and the always-on display load only if you switch
   them on. On the laptop it was made on, the shell uses about 275 MB instead of 380 to 410.
 - Windows meet edge to edge. One alone on its workspace has no border and fills everything.
-- The Night City artwork comes with the Cyberpunk theme; any other theme looks like plain
-  Lucid. Settings > General > "Night City artwork" turns it off. `draw.py` draws the plates.
+- The artwork comes with the Cyberpunk and Neon 2077 themes; any other theme looks like plain
+  Lucid. Settings > General > "Night City artwork" turns it off. `draw.py` and `draw_neon.py`
+  draw it.
+- Settings pages are let go a few seconds after you leave them, and the window soon after it
+  is closed.
 - Apps the icon set does not know get their own icon inked onto the same metal tile.
 - 85% interface size, a detached dock, a launcher that grows out of the bottom edge. All of
   it can be changed in Settings.
@@ -59,7 +73,7 @@ Your own Hyprland lines go in `~/.config/sliver/hypr/user.lua`.
 
 ## Login screen
 
-`install.sh` prepares a matching SDDM theme from your current wallpaper. Putting it in place
+`install.sh` prepares a matching SDDM theme from your current look and wallpaper. Putting it in place
 needs sudo:
 
 ```sh

@@ -6,10 +6,10 @@ Rectangle {
     id: root
 
     readonly property real u: Math.max(0.5, Math.min(width / 1920, height / 1080))
-    readonly property color bone: "#e6d9d2"
-    readonly property color dim: "#a8949f"
-    readonly property color yellow: "#e3d22e"
-    readonly property color red: "#f1365e"
+    readonly property color bone: config.bone || "#e6d9d2"
+    readonly property color dim: config.dim || "#a8949f"
+    readonly property color yellow: config.yellow || "#e3d22e"
+    readonly property color red: config.red || "#f1365e"
     property int user: 0
     property int session: 0
     property bool busy: false

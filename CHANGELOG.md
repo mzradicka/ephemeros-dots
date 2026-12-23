@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+- A second look, Neon 2077: cut black glass, signal yellow, cyan and red, scan lines and a
+  glitch in the power menu. Pick it in the theme picker or with `sliver look neon`
+- The Night City look now reaches every part: settings, Lens, Lumen, print, keyboard, lock
+  screen, notifications, screenshot and edit tools
+- The bar no longer widens and shakes under the pointer
+- Settings pages are let go soon after you leave them. Going through all of them stays around
+  320 to 400 MB, where eight were enough for 490 before
+- `sliver neonwall <picture>` makes a neon copy of a wallpaper
+- The login screen follows the look that is on when you run the installer
+
 ## 1.0.0
 
 The first release.

@@ -2,7 +2,7 @@
 
 # Ephemeros dots
 
-**A light Hyprland desktop, inked: rough metal, torn paint, blood red and acid yellow.**
+**A light cyberpunk desktop for Hyprland, in two looks: inked and gritty, or neon.**
 
 [![Release](https://img.shields.io/github/v/release/mzradicka/ephemeros-dots?style=flat-square&label=release&labelColor=140d1c&color=e3d22e)](https://github.com/mzradicka/ephemeros-dots/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-a82238?style=flat-square&labelColor=140d1c)](LICENSE)
@@ -18,8 +18,10 @@ on the laptop it was made on.
 
 | | |
 |:--:|:--:|
-| ![Desktop](sliver/screenshots/desktop.jpg) | ![Widgets](sliver/screenshots/widgets.jpg) |
-| **Desktop** | **Widgets**, loaded only if you switch them on |
+| ![Night City](sliver/screenshots/desktop.jpg) | ![Neon 2077](sliver/screenshots/neon-launcher.jpg) |
+| **Night City**: rough metal, torn paint, ink | **Neon 2077**: cut black glass, yellow, cyan, red |
+| ![Widgets](sliver/screenshots/widgets.jpg) | ![Neon clock](sliver/screenshots/neon-clock.jpg) |
+| Widgets, loaded only if you switch them on | The clock panel in neon |
 
 ## Install
 
@@ -46,6 +48,8 @@ ephemeros-dots on
 
 ## Good to know
 
+- `sliver look neon` and `sliver look city` switch between the looks. So does the theme picker,
+  `Super + T`.
 - `Super + A` hides or keeps the top bar, `Super + Shift + A` the dock. `Super + /` lists
   every other key.
 - Windows meet edge to edge; one on its own fills the screen without a border.

@@ -23,11 +23,13 @@
   "desktopIcons": false,
   "launcherContentScale": 0.95,
   "lockTint": false,
-  "lockDim": 30,
+  "lockDim": 48,
   "envIconSet": "inked",
   "dockNotchFlare": 26,
   "inkStyle": true,
   "fontFamily": "JetBrainsMono Nerd Font",
   "workspacesStyle": "numbers",
-  "jellyMotion": false
+  "jellyMotion": false,
+  "barHoverGrow": 0,
+  "lockBlur": 8
 }
